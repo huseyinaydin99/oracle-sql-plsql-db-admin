@@ -1,0 +1,79 @@
+1) *** Create a database user ***
+
+	sqlplus / as sysdba
+
+	CREATE USER HUSEYIN IDENTIFIED BY TOOR
+  		DEFAULT TABLESPACE users QUOTA UNLIMITED ON users;
+
+	GRANT CONNECT, CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE TYPE,
+	CREATE CLUSTER, CREATE DIMENSION, CREATE INDEXTYPE, CREATE JOB,
+	CREATE MATERIALIZED VIEW, CREATE OPERATOR, CREATE PROCEDURE,
+	CREATE SEQUENCE, CREATE SYNONYM, CREATE TRIGGER
+	TO HUSEYIN;
+
+2) *** Install sample dataset to MEHMET's SCHEMA (ORACLE APEX) ***
+
+	http://localhost:8080/ords/
+		create workspace : ORDS_EGITIM
+		Instal sample data set on Schema (HUSEYIN)
+
+		Workspace Admin: HUSEYIN / TOOR
+
+		SQL> SHOW USER
+		USER is "SYS"
+		SQL> CONN HUSEYIN/TOOR
+		Connected.
+		SQL> SHOW USER
+		USER is "HUSEYIN"
+		SQL> SELECT OBJECT_NAME FROM USER_OBJECTS;
+		SQL> DESC USER_TABLES;
+		SQL> SELECT TABLE_NAME FROM USER_TABLES;
+
+3) ***Enable ORDS FOR DB-SCHEMA***
+
+	CONN HUSEYIN/TOOR
+
+	BEGIN
+  		ORDS.enable_schema(
+    		p_enabled             => TRUE,
+    		p_schema              => 'HUSEYIN',
+    		p_url_mapping_type    => 'BASE_PATH',
+    		p_url_mapping_pattern => 'mc',
+    		p_auto_rest_auth      => FALSE
+  	);
+
+  	COMMIT;
+	END;
+	/
+
+	*** If Error ***
+		ORA-06598: insufficient INHERIT PRIVILEGES privilege
+		ORA-06512: at "ORDS_METADATA.ORDS", line 1
+
+	CONN SYS or SYSTEM
+	grant inherit privileges on user SYSTEM to ORDS_METADATA;
+
+	*** Control If Enable ORDS For User (Normal User-MEHMET)
+
+	COLUMN parsing_schema FORMAT A30
+	COLUMN type FORMAT A20
+	COLUMN pattern FORMAT A20
+	SELECT parsing_schema, type, pattern FROM  user_ords_schemas;
+
+
+	*** For DISABLE ORDS (Login SYS User)
+	BEGIN
+    		ORDS.ENABLE_SCHEMA(p_schema => 'MEHMET', p_enabled => FALSE);
+    		ORDS.drop_rest_for_schema();
+    		commit;
+	END;
+	/
+
+	OR
+	*** For DISABLE ORDS (Login Normal User)
+	BEGIN
+    		ORDS.ENABLE_SCHEMA(p_enabled => FALSE);
+    		ORDS.drop_rest_for_schema();
+    	commit;
+	END;
+	/

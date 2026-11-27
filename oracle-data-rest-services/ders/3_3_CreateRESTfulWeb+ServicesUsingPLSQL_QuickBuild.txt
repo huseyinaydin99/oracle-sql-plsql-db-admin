@@ -1,0 +1,77 @@
+************** Create Basic RESTful Web Services Using PL/SQL *****************
+
+1) *** Quick Build ***
+
+
+	*** Şemanın servis için açık olup olmadığını kontrol etmek için (Login MEHMET) ***
+
+	COLUMN parsing_schema FORMAT A30
+	COLUMN type FORMAT A20
+	COLUMN pattern FORMAT A20
+	SET LINES 300
+	SELECT parsing_schema, type, pattern FROM  user_ords_schemas;
+
+	*** Using DEFINE_SERVICE procedure ***
+		DEFINE_SERVICE = MODULE + TEMPLATE + HANDLER
+
+	sqlplus HUSEYIN/TOOR
+
+	BEGIN
+  		ORDS.define_service(
+    		p_module_name    => 'service1',
+    		p_base_path      => 'service1/',
+    		p_pattern        => 'musteriler/',
+    		p_method         => 'GET', -- POST (Insert), PUT (Update), DELETE
+    		p_source_type    => ORDS.source_type_collection_feed,
+    		p_source         => 'SELECT * FROM CUSTOMERS',
+    		p_items_per_page => 0);
+  		COMMIT;
+	END;
+		/
+
+
+*** Önceki Dersimizde MEHMET Şemasını WEB-SERVIS için açmıştık. *************
+
+	BEGIN
+  		ORDS.enable_schema(
+    		p_enabled             => TRUE,
+    		p_schema              => 'MEHMET',
+    		p_url_mapping_type    => 'BASE_PATH',
+    		p_url_mapping_pattern => 'mc',
+    		p_auto_rest_auth      => FALSE
+  	);
+
+  	COMMIT;
+	END;
+/
+********************************************************************************
+
+Base ORDS URL : http://localhost:8080/ords/
+Schema (alias): http://localhost:8080/ords/mc/
+Module        : http://localhost:8080/ords/mc/service1/
+Template      : http://localhost:8080/ords/mc/service1/musteriler/   --
+
+	Bu son adresle bilgiler herhangi bir browser'dan görülebilir. (json formatter)
+
+**** TEST WEB-SERVICE
+Open any Browser
+http://localhost:8080/ords/mc/service1/musteriler/
+
+***
+
+
+-- Modules // WEB SERVİSLERİ MODÜLLERİNİ SORGULAMAK. WEB SERVİSİ HAKKINDA BİLGİ EDİNMEK.
+COLUMN name FORMAT A20
+COLUMN uri_prefix FORMAT A20
+SELECT id, name, uri_prefix FROM user_ords_modules ORDER BY name;
+
+-- Templates // WEB SERVİSLERİ MODÜLLERİNİ SORGULAMAK. WEB SERVİSİ HAKKINDA BİLGİ EDİNMEK. TEMPLATE'LERİNİDE GÖRMEK
+COLUMN uri_template FORMAT A20
+SELECT id, module_id, uri_template FROM   user_ords_templates
+ORDER BY module_id;
+
+-- Handlers.
+COLUMN source_type FORMAT A15
+COLUMN source FORMAT A20
+SELECT id, template_id, source_type, method, source FROM   user_ords_handlers
+ORDER BY id;

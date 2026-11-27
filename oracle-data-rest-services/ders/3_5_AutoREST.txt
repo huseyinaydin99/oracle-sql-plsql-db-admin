@@ -1,0 +1,203 @@
+Automatic RESTful Web Service (AutoREST)
+Tabloların ve viewlerin otomatikman RESTful web servisleri olarak kullanıma sunulmasıdır.
+Service_Metod belirtilmez. Dolayısıyla Web-Servis üzerinden
+GET (Select, Read), POST (Insert), PUT (Update), DELETE (Delete) işlemleri yapılabilir.
+
+İki aşamada tanımlanır.
+1) Open Schema For ORDS
+2) Open Object of Schema For ORDS
+
+
+***
+1) Open Schema For ORDS
+BEGIN
+  ORDS.enable_schema(
+    p_enabled             => TRUE,
+    p_schema              => <Schema_Name>,
+    p_url_mapping_type    => 'BASE_PATH',
+    p_url_mapping_pattern => <Schema_Alias>,
+    p_auto_rest_auth      => FALSE | TRUE
+  );
+
+  COMMIT;
+END;
+/
+
+2) Open Object of Schema For ORDS)
+BEGIN
+  ORDS.enable_object (
+    p_enabled      => TRUE, -- Default  { TRUE | FALSE }
+    p_schema       => <Schema_Name>,
+    p_object       => <Object_name>,
+    p_object_type  => <Object_Type>, -- Default  { TABLE | VIEW }
+    p_object_alias => <Object_Alias>
+  );
+
+  COMMIT;
+END;
+/
+
+3) URL
+http://Hostname:Port_Number/ords/<Schema_alias>/<object_alias>/
+ÖRNEK
+
+CONN SYS as sysdba
+
+ALTER USER HR IDENTIFIED BY HR ACCOUNT UNLOCK;
+
+CREATE TABLE EMPLOYEES2 AS SELECT * FROM EMPLOYEES;
+
+1) Enable Schema For ORDS
+	CONN HR/HR
+
+BEGIN
+  ORDS.enable_schema(
+    p_enabled             => TRUE,
+    p_schema              => 'HR',
+    p_url_mapping_type    => 'BASE_PATH',
+    p_url_mapping_pattern => 'ik',
+    p_auto_rest_auth      => FALSE
+  );
+  COMMIT;
+END;
+/
+
+2) Enable Object of Schema For AutoREST // GET POST PUT DELETE FARK YAPMAZ HEPSİ BİRDEN AUTOREST DE
+
+BEGIN
+  ORDS.enable_object (
+    p_enabled      => TRUE,
+    p_schema       => 'HR',
+    p_object       => 'EMPLOYEES2',
+    p_object_type  => 'TABLE',
+    p_object_alias => 'calisanlar'
+  );
+  COMMIT;
+END;
+/
+
+-- TEST
+-- Tüm Çalışanlar - GET
+http://localhost:8080/ords/ik/calisanlar/
+
+http://localhost:8080/ords/ik/calisanlar/?q={"employee_id":101}
+
+
+-- employee_id = 101
+http://localhost:8080/ords/ik/calisanlar/101  -- Primary Key yoksa çalışmaz
+ALTER TABLE EMPLOYEES2 ADD CONSTRAINT empid_pk PRIMARY KEY (employee_id);
+
+--- salary <= 2500
+http://localhost:8080/ords/ik/calisanlar/?q={"salary":{"$lte":2500}}
+
+--- salary >= 15000
+http://localhost:8080/ords/ik/calisanlar/?q={"salary":{"$gte":15000}}
+
+--- salary Between 1500 and 2500
+http://localhost:8080/ords/ik/calisanlar/?q={"salary":{"$gte":1500}, "salary":{"$lte":2500}}
+
+--- job = 'ST_MAN'
+http://localhost:8080/ords/ik/calisanlar/?q={"job_id":"ST_MAN"}
+
+--- job = 'ST_CLERK' and Sal >= 3500
+http://localhost:8080/ords/ik/calisanlar/?q={"job_id":"ST_CLERK","salary":{"$gte":3500}}
+
+**********************************************************
+**** 3_8. LESSON (TEST WEB-SERVICE WITH CURL and POSTMAN)
+
+**** POST (Insert) Via Web-Service
+-- Browser'dan yapılamaz. Bir program aracılığıyla yapılabilir.
+ (Test için CURL, POSTMAN gibi araçlar kullanılabilir)
+
+POSTMAN
+http://localhost:8080/ords/ik/calisanlar/
+Method :POST (Insert)
+
+Body :
+insert_data.json
+{
+  "employee_id": 300,
+  "first_name": "HUSEYIN",
+  "last_name" : "AYDIN",
+  "email": "huseyinaydin99@gmail.com",
+  "phone_number": 123456,
+  "job_id": "AD_PRES",
+  "salary": 2500,
+  "commission_pct": null,
+  "manager_id": 199,
+  "hire_date": "2026-11-26T00:00:00Z",
+  "department_id": 50
+}
+
+
+SELECT * FROM emp WHERE empno = 300
+
+-- POSTMAN
+
+**** PUT (Update) Via Web-Service
+-- Browser'dan yapılamaz. Bir program aracılığıyla yapılabilir.
+(Test için CURL, POSTMAN gibi araçlar kullanılabilir)
+POSTMAN
+
+Method :PUT (Update)
+http://localhost:8080/ords/ik/calisanlar/300
+Body :
+update_data.json
+{
+  "employee_id": 300,
+  "first_name": "HUSEYIN",
+  "last_name" : "AYDIN",
+  "email": "huseyinaydin99@outlook.com",
+  "phone_number": 123456,
+  "job_id": "AD_PRES",
+  "salary": 99999,
+  "commission_pct": null,
+  "manager_id": 199,
+  "hire_date": "2027-01-01T00:00:00Z",
+  "department_id": 10
+}
+
+
+SELECT * FROM emp WHERE employee_id = 300
+
+curl -L GET http://localhost:8080/ords/ik/calisanlar
+curl -L GET http://localhost:8080/ords/ik/calisanlar/300
+
+***** DELETE (delete) Via Web-Service
+
+ curl -i -X DELETE  http://localhost:8080/ords/ik/calisanlar/300
+
+POSTMAN
+http://localhost:8080/ords/ik/calisanlar/300
+
+method : Delete
+Body :{"employee_id": 300}
+
+SELECT * FROM emp WHERE empno = 300
+
+
+**** Display Enabled Objects
+USER_ORDS_ENABLED_OBJECTS view
+
+SET LINESIZE 300
+COLUMN parsing_schema FORMAT A30
+COLUMN parsing_object FORMAT A20
+COLUMN object_alias FORMAT A25
+COLUMN type FORMAT A25
+COLUMN status FORMAT A15
+
+SELECT parsing_schema,
+       parsing_object,
+       object_alias,
+       type,
+       status
+FROM   user_ords_enabled_objects
+ORDER BY parsing_schema, parsing_object;
+
+*** For DISABLE ORDS (Login Normal User)
+	BEGIN
+    		ORDS.ENABLE_SCHEMA(p_enabled => FALSE);
+    		ORDS.drop_rest_for_schema();
+    	commit;
+	END;
+	/

@@ -1,0 +1,154 @@
+************** 3.13. Ders
+
+1 Template, Many Handler
+
+******** Create Get, POST, PUT, DELETE Servis
+-- Create Package
+
+CREATE OR REPLACE PACKAGE CUSTOMER_DML AS
+	PROCEDURE insert_customer (
+		p_cust_id IN customers.customer_id%type, 
+		p_email IN customers.email_address%type, 
+		p_name IN customers.full_name%type);
+
+	PROCEDURE update_customer (
+		p_cust_id IN customers.customer_id%type, 
+		p_email IN customers.email_address%type, 
+		p_name IN customers.full_name%type);
+
+	PROCEDURE delete_customer (
+		p_cust_id IN customers.customer_id%type);
+END;
+/
+CREATE OR REPLACE PACKAGE BODY CUSTOMER_DML IS
+	PROCEDURE insert_customer (
+		p_cust_id IN customers.customer_id%type, 
+		p_email IN customers.email_address%type, 
+		p_name IN customers.full_name%type) IS
+	BEGIN
+		INSERT INTO CUSTOMERS (
+			customer_id, email_address,full_name) 
+			VALUES
+			(p_cust_id, p_email, p_name);
+		EXCEPTION WHEN OTHERS THEN
+			htp.print(sqlerrm);
+	END;
+
+	PROCEDURE update_customer (
+		p_cust_id IN customers.customer_id%type, 
+		p_email IN customers.email_address%type, 
+		p_name IN customers.full_name%type) IS
+	BEGIN
+		UPDATE CUSTOMERS SET
+			email_address = p_email,
+			full_name     = p_name
+		WHERE customer_id = p_cust_id;
+		EXCEPTION WHEN OTHERS THEN
+			htp.print(sqlerrm);
+	END;
+
+	PROCEDURE delete_customer (
+		p_cust_id IN customers.customer_id%type) IS
+	BEGIN
+		DELETE FROM CUSTOMERS 
+			WHERE customer_id = p_cust_id;
+		EXCEPTION WHEN OTHERS THEN
+			htp.print(sqlerrm);
+	END;
+END;
+/
+
+BEGIN
+  ORDS.define_module(
+    p_module_name    => 'dml',
+    p_base_path      => 'dml/',
+    p_items_per_page => 0);
+
+  ORDS.define_template(
+   p_module_name    => 'dml',
+   p_pattern        => 'musteriler/');
+
+-- *** GET (Select Data)
+   ORDS.define_handler(
+    p_module_name    => 'dml',
+    p_pattern        => 'musteriler/',
+    p_method         => 'GET',
+    p_source_type    => ORDS.source_type_collection_feed,
+    p_source         => 'SELECT * FROM customers',
+    p_items_per_page => 0);
+
+-- *** POST (Insert Data)
+  ORDS.define_handler(
+    p_module_name    => 'dml',
+    p_pattern        => 'musteriler/',
+    p_method         => 'POST',
+    p_source_type    => ORDS.source_type_plsql,
+    p_source         => 'BEGIN
+                           CUSTOMER_DML.insert_customer(
+				p_cust_id    => :cust_id,
+                                p_email    => :email,
+                                p_name     => :name);
+                         END;',
+    p_items_per_page => 0);
+
+-- *** PUT (Update Data)
+ ORDS.define_handler(
+    p_module_name    => 'dml',
+    p_pattern        => 'musteriler/',
+    p_method         => 'PUT',
+    p_source_type    => ORDS.source_type_plsql,
+    p_source         => 'BEGIN
+                           CUSTOMER_DML.update_customer(
+				p_cust_id    => :cust_id,
+                                p_email    => :email,
+                                p_name     => :name);
+                         END;',
+    p_items_per_page => 0);
+
+-- *** DELETE (Delete Data)
+  ORDS.define_handler(
+    p_module_name    => 'dml',
+    p_pattern        => 'musteriler/',
+    p_method         => 'DELETE',
+    p_source_type    => ORDS.source_type_plsql,
+    p_source         => 'BEGIN
+                           CUSTOMER_DML.delete_customer(
+				p_cust_id    => :cust_id);
+                         END;',
+    p_items_per_page => 0);
+
+  COMMIT;
+END;
+/
+
+***** TEST using POSTMAN
+--- GET (SELECT)
+http://localhost:8080/ords/mc/dml/musteriler/
+
+--- POST (INSERT)
+Raw : { "cust_id": 400, 
+	"email": "oracledersleri@gmail.com", 
+	"name": "Mehmet" }
+
+http://localhost:8080/ords/mc/dml/musteriler/
+
+--- PUT (UPDATE)
+Raw : { "cust_id": 400, 
+	"email": "mcakademi9@gmail.com", 
+	"name": "Mehmet Celebi" }
+
+http://localhost:8080/ords/mc/dml/musteriler/
+
+--- DELETE (delete)
+Raw : { "cust_id": 400 }
+
+http://localhost:8080/ords/mc/dml/musteriler/
+
+*******
+***
+Oracle APEX içinde Service Tanımı
+Oracle Apex Uygulaması (Using Web-Service)
+
+PL/SQL içinde Servis Kullanımı
+
+WEb-Service Güvenliği (Bu ayrı bir set halinde hazırlanacak)

@@ -1,0 +1,167 @@
+
+1) Download required Setup Files
+a) Oracle Database 19c 			
+	https://www.oracle.com/tr/database/technologies/oracle19c-windows-downloads.html
+b) Oracle Apex 24.2 All Languages	
+	https://www.oracle.com/tools/downloads/apex-downloads/
+c) Oracle REST Data Services 25.1
+	https://www.oracle.com/database/sqldeveloper/technologies/db-actions/download/
+d) Java SE Development Kit 17.0.10 (Windows x64 Installer)
+	https://www.oracle.com/java/technologies/javase/jdk17-archive-downloads.html
+e) Apache-tomcat-9.0.104 (32-bit/64-bit Windows Service Installer (pgp, sha512)
+	https://tomcat.apache.org/download-90.cgi
+
+2) Install Database
+	mkdir c:\oracle (CMD) -- Tüm yüklemler bu klasör altına yapılacak
+	unzip 1_WINDOWS.X64_193000_db_home.zip to c:\oracle\ora19c
+	run setup.exe as administrator (c:\oracle\ora19c\setup.exe)
+	a) setup software only
+	b) dbca -J-Doracle.assistants.dbca.validate.ConfigurationParams=false
+	c) create listener
+		netca, lsnrctl status, lsnrctl start,  
+3) Create Tablespace for Apex (Opsiyonel)
+	sqlplus / as sysdba
+	SQL> CREATE TABLESPACE APEX_TBS DATAFILE 'C:\oracle\app\HuseyinAydin\oradata\TEST\APEX01.dbf'
+		SIZE 1024M autoextend on next 10m maxsize unlimited;
+4) CREATE PFILE (Opsiyonel)
+	sqlplus / as sysdba
+	shutdown immediate // tüm bağlantıları kapatır, tüm transaction'arı commit eder, database'i sağlıklı bir şekilde kapatır. parametre dosyasını yedekleyeceğiz o yüzden kapattık database'i.
+	CREATE PFILE FROM SPFILE; // ddatabase'de bir sorun olursa yeniden ayağa kaldırma için pfile'ı yani parametre dosyasını yedekliyoruz. sonradan bu dosya iile database'i yeniden ayağa kaldırabiliriz.
+	startup
+5) Install Apex 24.2 (Opsiyonel)
+	unzip Apex_24.2.zip to c:\oracle\apex_24_2
+	cd c:\oracle\apex24_2\apex (CMD)
+	sqlplus / as sysdba
+	SQL>@apexins.sql SYSAUX SYSAUX TEMP /i/ // oracle apex'i kurar, kurulum başlatır.
+
+6) Change/Set Apex Admin username and Password
+	sqlplus / as sysdba
+	SQL>@apxchpwd.sql
+		Enter the administrator's username [ADMIN] : ADMIN
+		Enter ADMIN's email [ADMIN] : oracledersleri@gmail.com
+		Enter ADMIN's password : Manager123+
+7) Create ORDS's users
+	SQL>@apex_rest_config.sql
+		Enter a pasword for the APEX_LISTENER user : Manager123
+		Enter a password for the APEX_REST_PUBLIC_USER user : Manager123
+8) Unlock Database Accounts (ORDS)
+	col username for a50
+	col account_status for a30
+	set lines 300
+	select username, account_status from dba_users where username like 'APEX%';
+	ALTER USER APEX_LISTENER IDENTIFIED BY Manager123 ACCOUNT UNLOCK;
+	ALTER USER APEX_PUBLIC_USER IDENTIFIED BY Manager123 ACCOUNT UNLOCK;
+	ALTER USER APEX_REST_PUBLIC_USER IDENTIFIED BY Manager123 ACCOUNT UNLOCK;
+	ALTER USER APEX_240200 IDENTIFIED BY Manager123 ACCOUNT UNLOCK;
+	ALTER USER ANONYMOUS ACCOUNT UNLOCK;
+	ALTER USER ORDSYS IDENTIFIED BY Manager123 ACCOUNT UNLOCK;
+
+9) Network Access Control List (ACL)
+	BEGIN
+		dbms_network_acl_admin.append_host_ace(
+			host => '*',
+			ace => xs$ace_type(
+					privilege_list => xs$name_list('connect'), 
+					principal_name => 'APEX_240200',
+					principal_type => xs_acl.ptype_db
+					)
+			);
+	COMMIT;
+	END;
+	/
+
+	BEGIN
+		dbms_network_acl_admin.append_host_ace(
+			host => 'localhost',
+			ace => xs$ace_type(
+					privilege_list => xs$name_list('connect'), 
+					principal_name => 'APEX_240200',
+					principal_type => xs_acl.ptype_db
+					)
+			);
+	COMMIT;
+	END;
+	/
+
+10) Change XML DB Protocol Server (Apex connection port) (opsiyonel)
+	
+	SQL> SELECT DBMS_XDB.gethttpport FROM DUAL; // bu sorgunun sonucunun 0 çıkması oracle apex'in portunun 8080 olduğu anlamına gelmektedir.
+	SQL> EXEC DBMS_XDB.sethttpport(8282) // bu da değiştirmek içindir.
+	
+11) INSTALL JAVA
+	JDK-17.0.12_windows-x64_bin.exe (run as administrator)
+
+12) Install ORDS
+	unzip ords-25.1.0.100.1652.zip to c:\oracle\ords_25.1
+	cd c:\oracle\ords_25.1 (CMD)
+	
+	"C:\Program Files\Java\jdk-17\bin\java" -Duser.language=en -Duser.country=US -jar ords.war install
+	Choose [1]:
+	Enter the database host name [localhost]:
+	Enter the database listen port [1521]:
+	Enter the database service name [orcl]: test
+	
+	Enter the administrator username: SYS
+	Enter the database password for SYS AS SYSDBA: SYS
+	...
+	Chose [A]:
+
+	(Eğer verdiğimiz parametreler doğru ise ORDS servisi install edilip çalışacaktır.
+	
+	/ords/		=> default		=> Valid  (bu satırı gördüyseniz 
+							işlem başarılı demektir)
+
+ Test Apex and ORDS
+	localhost:8080/ords (bir browser'da bunu yazıp test edelim)
+
+	(12) adımdaki siyah pencereyi kapatırsak bu link çalışmayacaktır.
+
+	-- ORDS servisini Apache Tomcat yerine standalone çalıştırmak için
+
+       "C:\Program Files\Java\jdk-17\bin\java" -jar ords.war standalone (Çalışmadı) çünkü configure etmedik hemde sürüm uyuşmazlığı var.
+	start "" java  -Duser.language=en -Duser.country=US -jar ords.war serve // standalone çalıştırmak için kullanılıyor.
+***************************
+13) Install Apache-Tomcat (Opsiyonel) 
+	(Apache-Tomcat kurmamızın nedeni 12. adımdaki ords.war servisini 
+		çalıştırmak içindir)
+
+	apache-tomcat-9.0.104.exe (run as administrator)
+	username : admin
+	password : Manager123
+
+	Destination Folder : C:\oracle\Apache\Tomcat9.0
+	Install
+	Finish
+
+14) Configure Apache-Tomcat For Ords
+
+	copy c:\oracle\apex_24_2\apex\images to C:\oracle\Apache\Tomcat9.0\webapps
+
+	rename C:\Apache\Tomcat9.0\webapps\images to C:\Apache\Tomcat9.0\webapps\i
+
+	copy ords.war file from c:\oracle\ords_25.1\ to C:\Apache\Tomcat9.0\webapps
+
+15) Add JAVA_HOME parameter to Environment Variables (user variable)
+	Win+R
+	sysdm.cpl
+	Advanced -> Environment Variables... -> New
+		Variable Name : JAVA_HOME
+		Variable Value : C:\Program Files\Java\jdk-17
+
+16) JAVA_TOOL_OPTIONS Setting
+	-Dconfig.url=c:\oracle\ords_25.1
+        -Duser.language=en 
+	-Duser.country=US  (Apache properties içinde java tabında 
+	Java Options kısmına eklenecek)
+	Initial memory pool : 1024
+	Maximum memory pool : 1024  
+	(projenizin büyüklüğüne göre bu değerleri artırabilirsiniz)
+
+17) Stop-Start Apache-Tomcat
+	Apache properties içinde General tabında STOP-START
+
+18) Test Apex and ORDS
+	localhost:8080/ords (bir browser'da bunu yazıp test edelim)
+	Workspace : INTERNAL
+	Username  : ADMIN
+	Password  : Manager123+

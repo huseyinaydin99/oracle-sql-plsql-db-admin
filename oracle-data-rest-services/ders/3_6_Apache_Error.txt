@@ -1,0 +1,14 @@
+{} ile ilgili Browser'da INVALID CHARACTER
+ve
+Message Invalid character found in the request target. The valid characters are defined in RFC 72300 and RFC 3986
+Hatası alınırsa
+
+C:\oracle\Apache\Tomcat9.0\conf\server.xml dosyasına
+
+<Connector port="8080"
+ ile başlayan kısıma aşağıdaki satırları ekle
+
+relaxedPathChars="[]|" 
+relaxedQueryChars="[]|{}^`'"
+
+Tomcat'i restart et
