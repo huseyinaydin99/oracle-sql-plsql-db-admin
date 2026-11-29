@@ -5,14 +5,14 @@ declare
     v_buffer    varchar2(4000); 
     v_body      varchar2(4000);
     v_cust_id   NUMBER 		  := 999;
-    v_full_name	VARCHAR2(255)     := 'MEHMET';
-    v_mail      VARCHAR2(255)     := 'mcakademi9@gmail.com';
+    v_full_name	VARCHAR2(255)     := 'HUSEYIN';
+    v_mail      VARCHAR2(255)     := 'huseyinaydin@gmail.com';
 begin 
     v_body := '{"cust_id": '||v_cust_id||', 
                 "name": "'||v_full_name||'", 
                 "email": "'||v_mail||'"}';
     -- Set connection.
-    v_req := utl_http.begin_request('http://localhost:8080/ords/mc/dml/musteriler/', 'POST');
+    v_req := utl_http.begin_request('http://localhost:8080/ords/ha/dml/musteriler/', 'POST');
    -- utl_http.set_authentication(v_req, 'your_username','your_password');
     utl_http.set_header(v_req, 'content-type', 'application/json'); 
     utl_http.set_header(v_req, 'Content-Length', length(v_body));
@@ -44,14 +44,14 @@ declare
     v_buffer    varchar2(4000); 
     v_body      varchar2(4000);
     v_cust_id   NUMBER            := 999;
-    v_full_name	VARCHAR2(255)     := 'MEHMETCE';
-    v_mail      VARCHAR2(255)     := 'mcakademi99@gmail.com';
+    v_full_name	VARCHAR2(255)     := 'HUSEYINNNNN';
+    v_mail      VARCHAR2(255)     := 'huseyinaydin99@gmail.com';
 begin    
     v_body := '{"cust_id": '||v_cust_id||', 
                 "name": "'||v_full_name||'", 
                 "email": "'||v_mail||'"}';
     -- Set connection.
-    v_req := utl_http.begin_request('http://localhost:8080/ords/mc/dml/musteriler/', 'PUT');
+    v_req := utl_http.begin_request('http://localhost:8080/ords/ha/dml/musteriler/', 'PUT');
    -- utl_http.set_authentication(v_req, 'your_username','your_password');
     utl_http.set_header(v_req, 'content-type', 'application/json'); 
     utl_http.set_header(v_req, 'Content-Length', length(v_body));
@@ -83,12 +83,12 @@ declare
     v_buffer      varchar2(4000); 
     v_body        varchar2(4000);
     v_cust_id     NUMBER            := 999;
- --   v_full_name VARCHAR2(255)     := 'MEHMETCE';
- --  v_mail       VARCHAR2(255)     := 'mcakademi99@gmail.com';
+ --   v_full_name VARCHAR2(255)     := 'HUSEYINCE';
+ --  v_mail       VARCHAR2(255)     := 'huseyinaydin99@gmail.com';
 begin    
     v_body := '{"cust_id": '||v_cust_id||'}';
       -- Set connection.
-    v_req := utl_http.begin_request('http://localhost:8080/ords/mc/dml/musteriler/', 'DELETE');
+    v_req := utl_http.begin_request('http://localhost:8080/ords/ha/dml/musteriler/', 'DELETE');
    -- utl_http.set_authentication(v_req, 'your_username','your_password');
     utl_http.set_header(v_req, 'content-type', 'application/json'); 
     utl_http.set_header(v_req, 'Content-Length', length(v_body));
