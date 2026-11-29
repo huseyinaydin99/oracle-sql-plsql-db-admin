@@ -1,0 +1,70 @@
+-- Read Web-Service API Using APEX_WEB_SERVICE
+
+DECLARE
+    v_url           VARCHAR2(500);
+    v_method        VARCHAR2(10) := 'GET';
+    v_response      CLOB;
+    v_buffer        CLOB;
+    v_buffer_size   NUMBER := 32000;
+    v_offset        NUMBER := 1;
+    v_say           NUMBER := 0;
+
+BEGIN
+    -- DBMS_OUTPUT.ENABLE(buffer_size => NULL);
+
+    v_url := 'http://localhost:8080/ords/ha/dml/musteriler/';
+
+    -- REST API bağlantısını kur ve isteği gönder.
+    v_response := APEX_WEB_SERVICE.MAKE_REST_REQUEST(
+        p_url         => v_url,
+        p_http_method => v_method,
+        p_username    => NULL,
+        p_password    => NULL,
+        p_body        => NULL
+    );
+
+    -- API yanıtını oku.
+    BEGIN
+        LOOP
+            DBMS_LOB.READ(
+                lob_loc => v_response,
+                amount  => v_buffer_size,
+                offset  => v_offset,
+                buffer  => v_buffer
+            );
+
+            -- Yanıtı ekrana yazdırmak için:
+            -- DBMS_OUTPUT.PUT_LINE(v_buffer);
+
+            v_offset := v_offset + v_buffer_size;
+
+            -- JSON verisini ayrıştır.
+            FOR REC IN (
+                SELECT
+                    X.wcustomer_id,
+                    X.wfull_name
+                FROM JSON_TABLE(
+                    v_buffer,
+                    '$.items[*]'
+                    COLUMNS (
+                        wcustomer_id NUMBER       PATH '$.customer_id',
+                        wfull_name   VARCHAR2(50) PATH '$.full_name'
+                    )
+                ) X
+            )
+            LOOP
+                DBMS_OUTPUT.PUT_LINE(
+                    'M.No='  || REC.wcustomer_id ||
+                    ', M.Adı=' || REC.wfull_name
+                );
+            END LOOP;
+
+        END LOOP;
+
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            NULL;
+    END;
+
+END;
+/

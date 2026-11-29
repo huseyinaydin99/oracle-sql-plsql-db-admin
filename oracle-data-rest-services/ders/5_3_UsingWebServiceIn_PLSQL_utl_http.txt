@@ -1,0 +1,48 @@
+-- Read Web-Service API Using UTL_HTTP
+
+-- CONN SYS
+grant execute on utl_http to HUSEYIN
+grant execute on dbms_lock to HUSEYIN
+
+-- CONN HUSEYIN
+declare
+    v_url       VARCHAR2(500);
+    v_method    VARCHAR2(10) := 'GET';
+    v_req       utl_http.req;
+    v_res       utl_http.resp;
+    v_buffer    clob;
+    v_body      clob := NULL;
+begin
+    v_url := 'http://localhost:8080/ords/ha/dml/musteriler/';
+    -- Set connection.
+    v_req := utl_http.begin_request(v_url, v_method);
+   --utl_http.set_authentication(v_req, 'username','password');
+    utl_http.set_header(v_req, 'content-type', 'application/json');
+    --utl_http.set_header(v_req, 'Content-Length', length(v_body));
+    -- Invoke REST API.
+    utl_http.write_text(v_req, v_body);
+    -- Get response.
+    v_res := utl_http.get_response(v_req);
+    begin
+        loop
+            utl_http.read_line(v_res, v_buffer);
+            -- Write buffer to Console
+            --dbms_output.put_line(v_buffer);
+            -- **
+            FOR REC IN (
+                SELECT X.wcustomer_id,X.wfull_name
+                    FROM JSON_TABLE(v_buffer,'$.items[*]' COLUMNS
+                                    wcustomer_id NUMBER       PATH '$.customer_id',
+                                    wfull_name   VARCHAR2(50) PATH '$.full_name'
+                        )X)
+             LOOP
+                DBMS_OUTPUT.PUT_LINE('M.No=' || REC.wcustomer_id || ', M.Adı=' || REC.wfull_name);
+             END LOOP;
+             --**
+       end loop;
+       utl_http.end_response(v_res);
+       exception
+          when utl_http.end_of_body then
+               utl_http.end_response(v_res);
+   end;
+end;

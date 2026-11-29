@@ -175,3 +175,264 @@ END;
 /
 
 SELECT * FROM CUSTOMERS ORDER BY CUSTOMER_ID DESC;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+select 
+utl_http.request('http://localhost:8080/ords/ha/dml/musteriler/') 
+from dual;
+
+declare
+    v_url       VARCHAR2(500);
+    v_method    VARCHAR2(10) := 'GET';
+    v_req       utl_http.req;
+    v_res       utl_http.resp;
+    v_buffer    clob;
+    v_body      clob := NULL;
+begin
+    v_url := 'http://localhost:8080/ords/ha/dml/musteriler/';
+    -- Set connection.
+    v_req := utl_http.begin_request(v_url, v_method);
+   --utl_http.set_authentication(v_req, 'username','password');
+    utl_http.set_header(v_req, 'content-type', 'application/json'); 
+    --utl_http.set_header(v_req, 'Content-Length', length(v_body));
+    -- Invoke REST API.
+    utl_http.write_text(v_req, v_body);
+    -- Get response.
+    v_res := utl_http.get_response(v_req);
+    begin
+        loop
+            utl_http.read_line(v_res, v_buffer);
+            -- Write buffer to Console
+            --dbms_output.put_line(v_buffer); 
+            -- **
+            FOR REC IN (
+                SELECT X.wcustomer_id,X.wfull_name
+                    FROM JSON_TABLE(v_buffer,'$.items[*]' COLUMNS 
+                                    wcustomer_id NUMBER       PATH '$.customer_id',
+                                    wfull_name   VARCHAR2(50) PATH '$.full_name'
+                         )X) 
+             LOOP
+                DBMS_OUTPUT.PUT_LINE('----------------------------------------------------------');
+                DBMS_OUTPUT.PUT_LINE('M.No=' || REC.wcustomer_id || ', M.Adı=' || REC.wfull_name);
+             END LOOP;
+             DBMS_OUTPUT.PUT_LINE('----------------------------------------------------------');
+             --**
+       end loop;
+       utl_http.end_response(v_res); 
+       exception
+          when utl_http.end_of_body then
+               utl_http.end_response(v_res);
+   end;
+end;
+
+
+
+
+
+
+
+
+
+
+-- Read Web-Service API Using APEX_WEB_SERVICE
+
+DECLARE
+    v_url           VARCHAR2(500);
+    v_method        VARCHAR2(10) := 'GET';
+    v_response      CLOB;
+    v_buffer        CLOB;
+    v_buffer_size   NUMBER := 32000;
+    v_offset        NUMBER := 1;
+    v_say           NUMBER := 0;
+
+BEGIN
+    -- DBMS_OUTPUT.ENABLE(buffer_size => NULL);
+
+    v_url := 'http://localhost:8080/ords/ha/dml/musteriler/';
+
+    -- REST API bağlantısını kur ve isteği gönder.
+    v_response := APEX_WEB_SERVICE.MAKE_REST_REQUEST(
+        p_url         => v_url,
+        p_http_method => v_method,
+        p_username    => NULL,
+        p_password    => NULL,
+        p_body        => NULL
+    );
+
+    -- API yanıtını oku.
+    BEGIN
+        LOOP
+            DBMS_LOB.READ(
+                lob_loc => v_response,
+                amount  => v_buffer_size,
+                offset  => v_offset,
+                buffer  => v_buffer
+            );
+
+            -- Yanıtı ekrana yazdırmak için:
+            -- DBMS_OUTPUT.PUT_LINE(v_buffer);
+
+            v_offset := v_offset + v_buffer_size;
+
+            -- JSON verisini ayrıştır.
+            FOR REC IN (
+                SELECT
+                    X.wcustomer_id,
+                    X.wfull_name
+                FROM JSON_TABLE(
+                    v_buffer,
+                    '$.items[*]'
+                    COLUMNS (
+                        wcustomer_id NUMBER       PATH '$.customer_id',
+                        wfull_name   VARCHAR2(50) PATH '$.full_name'
+                    )
+                ) X
+            )
+            LOOP
+                DBMS_OUTPUT.PUT_LINE(
+                    'M.No='  || REC.wcustomer_id ||
+                    ', M.Adı=' || REC.wfull_name
+                );
+            END LOOP;
+
+        END LOOP;
+
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            NULL;
+    END;
+
+END;
+/
+
+
+
+SELECT * FROM CUSTOMERS ORDER BY CUSTOMER_ID DESC;
+
+
+declare
+    v_req       utl_http.req;
+    v_res       utl_http.resp;
+    v_buffer    varchar2(4000); 
+    v_body      varchar2(4000);
+    v_cust_id   NUMBER 		  := 991;
+    v_full_name	VARCHAR2(255)     := 'HUSEYIN';
+    v_mail      VARCHAR2(255)     := 'huseyinaydinn@gmail.com';
+begin 
+    v_body := '{"cust_id": '||v_cust_id||', 
+                "name": "'||v_full_name||'", 
+                "email": "'||v_mail||'"}';
+    -- Set connection.
+    v_req := utl_http.begin_request('http://localhost:8080/ords/ha/dml/musteriler/', 'POST');
+   -- utl_http.set_authentication(v_req, 'your_username','your_password');
+    utl_http.set_header(v_req, 'content-type', 'application/json'); 
+    utl_http.set_header(v_req, 'Content-Length', length(v_body));
+    
+    dbms_output.put_line(v_body);
+   
+    -- Invoke REST API.
+    utl_http.write_text(v_req, v_body);
+  
+    -- Get response.
+    v_res := utl_http.get_response(v_req);
+    begin
+        loop
+            utl_http.read_line(v_res, v_buffer);
+            -- Write buffer To Console
+            dbms_output.put_line(v_buffer);
+        end loop;
+        utl_http.end_response(v_res);
+    exception
+        when utl_http.end_of_body then
+            utl_http.end_response(v_res);
+    end;
+end;
+
+
+
+declare
+    v_req       utl_http.req;
+    v_res       utl_http.resp;
+    v_buffer    varchar2(4000); 
+    v_body      varchar2(4000);
+    v_cust_id   NUMBER            := 991;
+    v_full_name	VARCHAR2(255)     := 'HUSEYINCE';
+    v_mail      VARCHAR2(255)     := 'huseyinaydii@gmail.com';
+begin    
+    v_body := '{"cust_id": '||v_cust_id||', 
+                "name": "'||v_full_name||'", 
+                "email": "'||v_mail||'"}';
+    -- Set connection.
+    v_req := utl_http.begin_request('http://localhost:8080/ords/ha/dml/musteriler/', 'PUT');
+   -- utl_http.set_authentication(v_req, 'your_username','your_password');
+    utl_http.set_header(v_req, 'content-type', 'application/json'); 
+    utl_http.set_header(v_req, 'Content-Length', length(v_body));
+    
+    dbms_output.put_line(v_body);
+   
+    -- Invoke REST API.
+    utl_http.write_text(v_req, v_body);
+  
+    -- Get response.
+    v_res := utl_http.get_response(v_req);
+    begin
+        loop
+            utl_http.read_line(v_res, v_buffer);
+            -- Write buffer To Console
+            dbms_output.put_line(v_buffer);
+        end loop;
+        utl_http.end_response(v_res);
+    exception
+        when utl_http.end_of_body then
+            utl_http.end_response(v_res);
+    end;
+end;
+
+declare
+    v_req         utl_http.req;
+    v_res         utl_http.resp;
+    v_buffer      varchar2(4000); 
+    v_body        varchar2(4000);
+    v_cust_id     NUMBER            := 991;
+ --   v_full_name VARCHAR2(255)     := 'YASEMINCE';
+ --  v_mail       VARCHAR2(255)     := 'huseyinaydin@gmail.com';
+begin    
+    v_body := '{"cust_id": '||v_cust_id||'}';
+      -- Set connection.
+    v_req := utl_http.begin_request('http://localhost:8080/ords/ha/dml/musteriler/', 'DELETE');
+   -- utl_http.set_authentication(v_req, 'your_username','your_password');
+    utl_http.set_header(v_req, 'content-type', 'application/json'); 
+    utl_http.set_header(v_req, 'Content-Length', length(v_body));
+    
+    dbms_output.put_line(v_body);
+   
+    -- Invoke REST API.
+    utl_http.write_text(v_req, v_body);
+  
+    -- Get response.
+    v_res := utl_http.get_response(v_req);
+    begin
+        loop
+            utl_http.read_line(v_res, v_buffer);
+            -- Write buffer To Console
+            dbms_output.put_line(v_buffer);
+        end loop;
+        utl_http.end_response(v_res);
+    exception
+        when utl_http.end_of_body then
+            utl_http.end_response(v_res);
+    end;
+end;

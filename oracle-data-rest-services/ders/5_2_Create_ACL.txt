@@ -1,0 +1,92 @@
+
+select
+utl_http.request('http://localhost:8080/ords/ha/dml/musteriler/')
+from dual;
+
+1. Create ACL
+BEGIN
+	DBMS_NETWORK_ACL_ADMIN.CREATE_ACL (
+	acl => 'webservis1.xml',
+	description => 'Allow access',
+	principal => 'APEX_240200',
+	is_grant => TRUE,
+	privilege => 'connect');
+	COMMIT;
+END;
+/
+
+2. Assign ACL to network.
+BEGIN
+DBMS_NETWORK_ACL_ADMIN.ASSIGN_ACL (
+	acl => 'webservis1.xml',
+	host => 'localhost',
+	lower_port => NULL,
+	upper_port => NULL); --
+	COMMIT;
+END;
+/
+
+3. Grant privilege to user or Public
+-- Grant connect permission
+BEGIN
+	DBMS_NETWORK_ACL_ADMIN.ADD_PRIVILEGE(
+	acl => 'webservis1.xml',
+	principal => 'APEX_240200',
+	is_grant => true,
+	privilege => 'connect');
+	COMMIT;
+END;
+/
+
+-- grant resolve permission
+BEGIN
+DBMS_NETWORK_ACL_ADMIN.ADD_PRIVILEGE(
+	acl => 'webservis1.xml',
+	principal => 'APEX_240200',
+	is_grant => true,
+	privilege => 'resolve');
+COMMIT;
+END;
+/
+
+- Grant connect permission TO HUSEYIN
+BEGIN
+DBMS_NETWORK_ACL_ADMIN.ADD_PRIVILEGE(
+	acl => 'webservis1.xml',
+	principal => 'HUSEYIN',
+	is_grant => true,
+	privilege => 'connect');
+	COMMIT;
+END;
+/
+
+-- grant resolve permission TO HUSEYIN
+BEGIN
+	DBMS_NETWORK_ACL_ADMIN.ADD_PRIVILEGE(
+	acl => 'webservis1.xml',
+	principal => 'HUSEYIN',
+	is_grant => true,
+	privilege => 'resolve');
+	COMMIT;
+END;
+/
+
+4. Verified the ACL is created.
+
+SELECT * FROM DBA_NETWORK_ACLS;
+SELECT * FROM DBA_NETWORK_ACL_PRIVILEGES;
+
+Rollback or Remove the ACL permission.
+
+Remove the created permission or ACL rule from the Oracle Database.
+
+
+--Unassign network from ACL:
+exec DBMS_NETWORK_ACL_ADMIN.UNASSIGN_ACL(acl =>'webservis1.xml',lower_port =>'*',upper_port =>25);
+
+-- Remove privilege from an user:
+exec DBMS_NETWORK_ACL_ADMIN.DELETE_PRIVILEGE(acl =>'webservis1.xml' principal=>'APEX_240200',is_grant =>TRUE,privilege =>'connect');
+exec DBMS_NETWORK_ACL_ADMIN.DELETE_PRIVILEGE(acl =>'webservis1.xml', principal =>'APEX_240200',is_grant =>TRUE,privilege =>'resolve');
+
+-- Drop ACL:
+exec DBMS_NETWORK_ACL_ADMIN.DROP_ACL (acl => 'webservis1.xml' );

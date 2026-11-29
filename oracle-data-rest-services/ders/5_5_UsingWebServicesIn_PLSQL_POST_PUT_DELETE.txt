@@ -1,0 +1,114 @@
+-- **** POST Method
+declare
+    v_req       utl_http.req;
+    v_res       utl_http.resp;
+    v_buffer    varchar2(4000); 
+    v_body      varchar2(4000);
+    v_cust_id   NUMBER 		  := 999;
+    v_full_name	VARCHAR2(255)     := 'MEHMET';
+    v_mail      VARCHAR2(255)     := 'mcakademi9@gmail.com';
+begin 
+    v_body := '{"cust_id": '||v_cust_id||', 
+                "name": "'||v_full_name||'", 
+                "email": "'||v_mail||'"}';
+    -- Set connection.
+    v_req := utl_http.begin_request('http://localhost:8080/ords/mc/dml/musteriler/', 'POST');
+   -- utl_http.set_authentication(v_req, 'your_username','your_password');
+    utl_http.set_header(v_req, 'content-type', 'application/json'); 
+    utl_http.set_header(v_req, 'Content-Length', length(v_body));
+    
+    dbms_output.put_line(v_body);
+   
+    -- Invoke REST API.
+    utl_http.write_text(v_req, v_body);
+  
+    -- Get response.
+    v_res := utl_http.get_response(v_req);
+    begin
+        loop
+            utl_http.read_line(v_res, v_buffer);
+            -- Write buffer To Console
+            dbms_output.put_line(v_buffer);
+        end loop;
+        utl_http.end_response(v_res);
+    exception
+        when utl_http.end_of_body then
+            utl_http.end_response(v_res);
+    end;
+end;
+**************************************************************************
+-- **** PUT Method
+declare
+    v_req       utl_http.req;
+    v_res       utl_http.resp;
+    v_buffer    varchar2(4000); 
+    v_body      varchar2(4000);
+    v_cust_id   NUMBER            := 999;
+    v_full_name	VARCHAR2(255)     := 'MEHMETCE';
+    v_mail      VARCHAR2(255)     := 'mcakademi99@gmail.com';
+begin    
+    v_body := '{"cust_id": '||v_cust_id||', 
+                "name": "'||v_full_name||'", 
+                "email": "'||v_mail||'"}';
+    -- Set connection.
+    v_req := utl_http.begin_request('http://localhost:8080/ords/mc/dml/musteriler/', 'PUT');
+   -- utl_http.set_authentication(v_req, 'your_username','your_password');
+    utl_http.set_header(v_req, 'content-type', 'application/json'); 
+    utl_http.set_header(v_req, 'Content-Length', length(v_body));
+    
+    dbms_output.put_line(v_body);
+   
+    -- Invoke REST API.
+    utl_http.write_text(v_req, v_body);
+  
+    -- Get response.
+    v_res := utl_http.get_response(v_req);
+    begin
+        loop
+            utl_http.read_line(v_res, v_buffer);
+            -- Write buffer To Console
+            dbms_output.put_line(v_buffer);
+        end loop;
+        utl_http.end_response(v_res);
+    exception
+        when utl_http.end_of_body then
+            utl_http.end_response(v_res);
+    end;
+end;
+*********************************************************************************************
+-- DELETE Method
+declare
+    v_req         utl_http.req;
+    v_res         utl_http.resp;
+    v_buffer      varchar2(4000); 
+    v_body        varchar2(4000);
+    v_cust_id     NUMBER            := 999;
+ --   v_full_name VARCHAR2(255)     := 'MEHMETCE';
+ --  v_mail       VARCHAR2(255)     := 'mcakademi99@gmail.com';
+begin    
+    v_body := '{"cust_id": '||v_cust_id||'}';
+      -- Set connection.
+    v_req := utl_http.begin_request('http://localhost:8080/ords/mc/dml/musteriler/', 'DELETE');
+   -- utl_http.set_authentication(v_req, 'your_username','your_password');
+    utl_http.set_header(v_req, 'content-type', 'application/json'); 
+    utl_http.set_header(v_req, 'Content-Length', length(v_body));
+    
+    dbms_output.put_line(v_body);
+   
+    -- Invoke REST API.
+    utl_http.write_text(v_req, v_body);
+  
+    -- Get response.
+    v_res := utl_http.get_response(v_req);
+    begin
+        loop
+            utl_http.read_line(v_res, v_buffer);
+            -- Write buffer To Console
+            dbms_output.put_line(v_buffer);
+        end loop;
+        utl_http.end_response(v_res);
+    exception
+        when utl_http.end_of_body then
+            utl_http.end_response(v_res);
+    end;
+end;
